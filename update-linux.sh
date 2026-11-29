@@ -97,7 +97,7 @@ update_packages() {
             run 'Cleaning obsolete APT downloads' "${as_root[@]}" apt-get autoclean
             ;;
         dnf)
-            run 'Refreshing and upgrading DNF packages' "${as_root[@]}" dnf "${yes_option[@]}" --refresh upgrade
+            run 'Refreshing and upgrading DNF packages' "${as_root[@]}" dnf -y --refresh upgrade
             if (( autoremove )); then
                 run 'Removing unused DNF packages' "${as_root[@]}" dnf "${yes_option[@]}" autoremove
             fi
@@ -156,12 +156,13 @@ report_reboot() {
 
     if (( ! reboot_recommended )) && [[ ! -f /run/reboot-required && ! -f /var/run/reboot-required ]]; then
         case "$manager" in
-            dnf) check=(dnf needs-restarting --reboothint) ;;
+            dnf) check=(dnf --assumeno needs-restarting --reboothint) ;;
             yum) check=(needs-restarting -r) ;;
             zypper) check=(zypper --non-interactive needs-rebooting) ;;
             *) return 0 ;;
         esac
-        output=$("${check[@]}" 2>/dev/null) || status=$?
+        printf '\nChecking whether a reboot is recommended\n'
+        output=$("${check[@]}" </dev/null 2>/dev/null) || status=$?
         if [[ $manager == zypper ]]; then
             [[ $status == 102 ]] || return 0
         else
@@ -250,6 +251,9 @@ if (( EUID != 0 )); then
     as_root=(sudo -H)
     if (( assume_yes )); then
         as_root+=(-n)
+        printf 'Requesting superuser permissions via sudo in non-interactive mode.\n'
+    else
+        printf 'Requesting superuser permissions via sudo. You may be prompted for your password.\n'
     fi
 fi
 
@@ -258,5 +262,6 @@ update_flatpak
 if type -P snap >/dev/null; then
     run 'Refreshing installed Snaps' "${as_root[@]}" snap refresh
 fi
-update_yt_dlp
+update_yt_dlp </dev/null
 report_reboot
+printf '\nUpdates complete.\n'

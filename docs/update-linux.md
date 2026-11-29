@@ -8,7 +8,8 @@ dependencies where supported, and clean downloaded packages. It looks for
 
 - **APT, DNF, and YUM** upgrade packages and remove unused dependencies. APT
   removes obsolete downloads with `autoclean`. DNF and YUM clear their downloaded
-  package caches.
+  package caches. DNF upgrades automatically answer yes to prompts. DNF's
+  separate unused-package removal asks for confirmation unless you pass `-y`.
 - **Pacman** refreshes and upgrades together with `pacman -Syu`. It removes
   packages marked as dependencies that no installed package requires or uses
   as an optional dependency. It uses `paccache -r` from the optional
@@ -30,9 +31,10 @@ dependencies where supported, and clean downloaded packages. It looks for
 ```
 
 The script requires Bash, standard Linux utilities, and one of the supported
-package managers. Run it directly from your regular account. The system package
-and system Flatpak and Snap commands use sudo when needed. The user Flatpak
-commands and standalone yt-dlp updater use your account's permissions.
+package managers. Run it directly from your regular account. It announces when
+it will use sudo for system packages, system Flatpaks, and Snaps. Sudo may ask
+for your password. The user Flatpak commands and standalone yt-dlp updater use
+your account's permissions.
 
 `-y` (also `--assume-yes`) uses non-interactive sudo and approves system and
 Flatpak transactions. For APT, it also uses non-interactive debconf, keeps
@@ -46,10 +48,10 @@ its exit status. Completed steps take effect immediately.
 `--no-autoremove` skips removal of unused system packages and Flatpak runtimes.
 Updates and package-cache cleanup still run.
 
-After successful maintenance, the script prints a reboot notice if it finds
-the system's `reboot-required` marker or gets a reboot recommendation from
-Zypper or an available DNF or YUM `needs-restarting` tool. The notice is
-informational and leaves the exit status unchanged.
+After maintenance, the script checks for the system's `reboot-required` marker
+or a reboot recommendation from Zypper or an available DNF or YUM
+`needs-restarting` tool. The check runs without terminal input. The script
+prints any reboot recommendation and then `Updates complete.` on success.
 
 ## Optional updates
 
@@ -61,10 +63,10 @@ informational and leaves the exit status unchanged.
   auto-refresh hold. Snapd manages revision retention and its own update schedule.
 - **yt-dlp.** Check the executable on `PATH`. The system package upgrade covers
   distro-managed copies. Recognized official standalone builds that support
-  self-updates use `yt-dlp -U` on their existing channel when the invoking account
-  can write the executable and its directory. Pip, pipx, source, and other
-  unrecognized builds are skipped. Running the whole script through sudo skips
-  the standalone updater.
+  self-updates use `yt-dlp -U` without terminal input on their existing channel
+  when the invoking account can write the executable and its directory. Pip,
+  pipx, source, and other unrecognized builds are skipped. Running the whole
+  script through sudo skips the standalone updater.
 
 ## Scheduled runs
 
