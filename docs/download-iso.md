@@ -55,7 +55,7 @@ All images target x86-64/amd64. Product names are case-insensitive.
 | `debian` | Configured major release, newest point release; netinst ISO |
 | `fedora` | Configured final release; Workstation Live or Server DVD |
 | `xcpng` | Configured XCP-ng family; exact versions/previews also supported |
-| `proxmox` | Configured Proxmox VE family; exact builds/previews also supported |
+| `proxmox` | Proxmox VE 9.3 by default, with other families, exact builds, and previews available via `--version` |
 | `truenas` | Configured Linux-based TrueNAS SCALE/Community Edition family |
 | `pfsense` | Current Netgate online installer; not an offline pfSense CE ISO |
 | `opnsense` | Configured OPNsense Community family; newest published DVD installer |
