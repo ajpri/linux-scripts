@@ -20,7 +20,7 @@ Shell scripts for Linux setup, backups, downloads, display control, and API clie
 | [toggleDisplays.sh](toggleDisplays.sh) | Switch two displays between extended and mirrored layouts on GNOME Wayland. | [Display guide](docs/toggleDisplays.md) |
 | [ToggleSecondMonitor.sh](ToggleSecondMonitor.sh) | Enable or disable a second display on GNOME Wayland. | [Second monitor guide](docs/ToggleSecondMonitor.md) |
 | [update-linux.sh](update-linux.sh) | Update Linux packages, Flatpaks, Snaps, and standalone yt-dlp. | [Linux update guide](docs/update-linux.md) |
-| [yt-downloader.sh](yt-downloader.sh) | Download video or audio from a list of YouTube playlists. | [YouTube download guide](docs/yt-downloader.md) |
+| [yt-downloader.sh](yt-downloader.sh) | Download video, audio, or tagged music from YouTube playlists. | [YouTube download guide](docs/yt-downloader.md) |
 
 The quick starts below assume you have downloaded or cloned this repository and
 opened a terminal in its root directory. Each guide includes detailed setup,
@@ -214,10 +214,10 @@ The script never initiates a reboot.
 
 ## yt-downloader.sh
 
-Download playlists as video or audio using a definitions file. Create that file
-before running the script; downloads and failures are logged.
+Download playlists as MP4 video, MP3 audio, or MP3 music with embedded tags
+using a definitions file. Downloads and failures are logged.
 
-**Requires:** Bash, yt-dlp, ffmpeg for media processing, and a definitions file.
+**Requires:** Bash, yt-dlp, ffmpeg for media processing, and a definitions file. Python 3 enables YouTube Music playlist retries.
 
 ```bash
 bash ./yt-downloader.sh ~/.config/yt-downloader-definitions.txt
