@@ -47,17 +47,36 @@ Use one pipe-separated row per download with an absolute output directory
 and no header.
 
 ```
-URL|type|output directory
+URL|type|output directory|sync
 ```
 
 To use `music` for an existing YouTube Music playlist, change the middle
-field of its definitions row from `audio` to `music`.
+field of its definitions row from `audio` to `music`. Set the optional fourth
+field to `sync` to mirror a YouTube playlist. Omit the field or leave it blank
+for download-only behavior, including with existing three-field definitions.
 
 ```
 https://www.youtube.com/playlist?list=EXAMPLE_PLAYLIST_ID|video|/home/you/Videos/YoutubeDownload/video
 https://www.youtube.com/playlist?list=EXAMPLE_PLAYLIST_ID|audio|/home/you/Videos/YoutubeDownload/audio
-https://music.youtube.com/playlist?list=MUSIC_PLAYLIST_ID|music|/home/you/Music/YoutubeDownload
+https://music.youtube.com/playlist?list=MUSIC_PLAYLIST_ID|music|/home/you/Music/YoutubeDownload|sync
 ```
+
+## Syncing a playlist
+
+Sync requires Python 3 and `gio` (from GLib). Give the playlist its own output
+directory. Sync downloads missing tracks and moves archived files for removed
+entries to the system Trash. It drops their archive records so those tracks
+can download again if re-added. It keeps files for verified replacement URLs
+as long as the original entries are still in the playlist. It saves the
+redirect pairs beside the archive and can recover earlier pairs from the log.
+
+Sync uses yt-dlp's default `Title [video-id].ext` naming scheme. It checks
+top-level MP3 or MP4 files with matching IDs in that row's archive. Custom-named
+files, unarchived files, and subdirectories stay in place. Sync skips cleanup
+if downloads fail, the playlist listing is incomplete or changes before
+cleanup, or a current playlist entry has no identifiable local download.
+
+## Installation
 
 Install: copy `yt-downloader.sh` to `~/bin/yt-downloader.sh`,
 `chmod +x ~/bin/yt-downloader.sh`, save your definitions file to

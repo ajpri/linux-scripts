@@ -215,9 +215,11 @@ The script never initiates a reboot.
 ## yt-downloader.sh
 
 Download playlists as MP4 video, MP3 audio, or MP3 music with embedded tags
-using a definitions file. Downloads and failures are logged.
+using a definitions file. An optional per-playlist sync moves removed downloads
+to the system Trash.
 
-**Requires:** Bash, yt-dlp, ffmpeg for media processing, and a definitions file. Python 3 enables YouTube Music playlist retries.
+**Requires:** Bash, yt-dlp, ffmpeg for media processing, and a definitions file.
+Python 3 enables YouTube Music playlist retries. Sync requires Python 3 and `gio`.
 
 ```bash
 bash ./yt-downloader.sh ~/.config/yt-downloader-definitions.txt
