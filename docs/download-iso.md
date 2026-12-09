@@ -56,7 +56,7 @@ All images target x86-64/amd64. Product names are case-insensitive.
 | `fedora` | Configured final release; Workstation Live or Server DVD |
 | `xcpng` | Configured XCP-ng family; exact versions/previews also supported |
 | `proxmox` | Proxmox VE 9.3 by default, with other families, exact builds, and previews available via `--version` |
-| `truenas` | Configured Linux-based TrueNAS SCALE/Community Edition family |
+| `truenas` | Newest stable Linux-based TrueNAS SCALE/Community Edition ISO in the configured family |
 | `pfsense` | Current Netgate online installer; not an offline pfSense CE ISO |
 | `opnsense` | Configured OPNsense Community family; newest published DVD installer |
 | `hbcdpe` | Current Hiren's BootCD PE |
@@ -103,6 +103,12 @@ logged. Output names include the local run-start date as `YYMMDD`; versioned
 products also include their release or family, such as
 `Qubes_<family>_<YYMMDD>.iso`. GParted uses `gparted_<YYMMDD>.iso`.
 ChromeOS Flex uses `ChromeOSFlex_<YYMMDD>.img`, with no version selector.
+TrueNAS defaults to the newest stable ISO in the configured annual major release.
+Use `truenas --version 27` to select an annual release, `truenas --version 25.10`
+for an older release series, or `truenas --version 27.0.0` for an exact release.
+Stable downloads use `TrueNAS_SCALE_<major.minor>_<YYMMDD>.iso`. Cleanup applies
+only to the selected major.minor series. Explicit previews keep their full
+version in the filename and have separate cleanup.
 OpenMediaVault uses `OpenMediaVault_<major.minor>_<YYMMDD>.iso`; its default major is
 configured near the top of the script, or overridden with `omv --version 8`.
 Releases are selected numerically; an 8.3.1 download produces

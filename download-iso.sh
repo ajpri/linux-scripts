@@ -59,7 +59,7 @@ DEFAULT_FEDORA_VERSION="45"
 DEFAULT_FEDORA_EDITION="workstation"
 DEFAULT_XCPNG_VERSION="8.3"
 DEFAULT_PROXMOX_VERSION="9.3"
-DEFAULT_TRUENAS_VERSION="25.10"
+DEFAULT_TRUENAS_VERSION="27"
 DEFAULT_OPNSENSE_VERSION="26.7"
 DEFAULT_QUBES_VERSION="4.3"
 DEFAULT_OMV_VERSION="8"
@@ -273,12 +273,14 @@ HELP
         ;;
         truenas) cat <<HELP
 Linux-based TrueNAS SCALE / Community Edition. Default family: $DEFAULT_TRUENAS_VERSION.
---version FAMILY selects its newest patch; exact releases/previews also work:
---version 25.10.7; --version 27.0.0-RC.1 (if published).
+--version 27 selects the newest stable ISO in that major version.
+--version 25.10 selects the newest stable patch in that release series.
+For an exact release or preview, use --version 25.10.7 or --version 27.0.0-RC.1.
 Uses https://download.sys.truenas.net/ with official SHA256 verification.
 Excludes FreeBSD-based CORE and update files.
-Output: TrueNAS_SCALE_<family>_<YYMMDD>.iso; previews retain their full suffix.
-Cleanup: same stable family, or same exact preview, only.
+Stable downloads use TrueNAS_SCALE_<major.minor>_<YYMMDD>.iso.
+Previews retain their full version. Cleanup covers the selected stable
+major.minor series or the exact preview.
 HELP
         ;;
         pfsense) cat <<HELP
@@ -1206,7 +1208,7 @@ def resolve_truenas(work, requested, edition):
         ], check=True, stdout=subprocess.PIPE)
         return response.stdout.decode('utf-8-sig')
 
-    version_pattern = re.compile(r'(\d{2}\.\d{1,2}(?:\.\d+)*)(?:-(ALPHA|BETA|RC)\.(\d+))?', re.I)
+    version_pattern = re.compile(r'(\d{2}(?:\.\d{1,2}(?:\.\d+)*)?)(?:-(ALPHA|BETA|RC)\.(\d+))?', re.I)
     image_pattern = re.compile(r'TrueNAS-(?:SCALE-)?(\d{2}\.\d{1,2}(?:\.\d+)*(?:-(?:ALPHA|BETA|RC)\.\d+)?)\.iso', re.I)
 
     def numbers(version):
@@ -1229,10 +1231,10 @@ def resolve_truenas(work, requested, edition):
 
     try:
         request = version_pattern.fullmatch(requested)
-        if not request or numbers(request[1])[0] < 22:
-            raise RuntimeError('Specify a SCALE/Community Edition family such as 25.10, an exact release such as 25.10.7, or an exact preview such as 27.0.0-RC.1. latest/stable and CORE versions are not supported.')
-        wanted = numbers(request[1])
-        family_only = len(wanted) == 2 and not request[2]
+        wanted = numbers(request[1]) if request else ()
+        if not wanted or wanted[0] < 22 or (len(wanted) == 1 and (wanted[0] < 27 or request[2])):
+            raise RuntimeError('Specify a SCALE/Community Edition family such as 27 or 25.10, an exact release such as 25.10.7, or an exact preview such as 27.0.0-RC.1. latest/stable and CORE versions are not supported.')
+        family_only = len(wanted) <= 2 and not request[2]
         index = Index()
         index.feed(fetch(base_url))
         candidates = []
@@ -1241,10 +1243,8 @@ def resolve_truenas(work, requested, edition):
             version = image_pattern.fullmatch(name)[1]
             parsed = version_pattern.fullmatch(version)
             numeric = numbers(parsed[1])
-            if numeric[:2] != wanted[:2]:
-                continue
             if family_only:
-                if parsed[2]:
+                if parsed[2] or numeric[:len(wanted)] != wanted:
                     continue
             elif (numeric != wanted or (parsed[2] or '').upper() != (request[2] or '').upper()
                   or parsed[3] != request[3]):
