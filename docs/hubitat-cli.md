@@ -77,12 +77,37 @@ and inline comments are not interpreted. Comments must be on their own lines.
 ./hubitat-cli.sh config url http://192.168.1.51/apps/api/123
 ```
 
-## Menu and command-line examples
+## Interactive menu
+
+Run `./hubitat-cli.sh` to start with an alphabetical list of authorized devices.
+Use `./hubitat-cli.sh --dry-run` to try the menu without sending commands.
+
+1. Enter the number **to the left** of a device. To narrow the list, type
+   part of a name or `id:42`, then choose a result. Press Enter to clear a
+   search. The ID beside each name helps distinguish devices with the same label.
+2. Enter an action number. **On**, **Off**, **Toggle**, and **Refresh** run
+   immediately when available. For **Set level**, enter a value like `50`
+   or `50,2` for a timed change. Leave the level blank to cancel.
+3. Choose another action on the same device, press `0` to go back, or
+   press `q` to quit. Renaming a device returns you to the updated list.
+
+Other commands take one line of input. Enter comma-separated values or paste
+JSON directly, without shell quoting. Press Enter to send without arguments
+or type `/cancel` to go back. The menu shows a short message after sending a
+command. Run `./hubitat-cli.sh --json menu` to see the full response.
+
+On the device list, `r` refreshes the list and `m` opens **More** for modes,
+rooms, HSM, variables, answer files, the event callback, and configuration.
+On a selected device, use `d` for details, `e` for events, `a` for an attribute,
+`c` for command information, or `r` to rename it.
+
+## Command-line examples
 
 Global options (`--env FILE`, `--json`, `--dry-run`) go **before** the command.
-Device labels and mode/variable names are exact and case-sensitive. An unlabeled
-device uses its name. A numeric selector or `id:123` selects a device ID; use
-`id:NUMBER` to disambiguate duplicate labels. `devices` lists the available IDs.
+On the command line, device labels and mode/variable names are exact and
+case-sensitive. An unlabeled device uses its name. A number or `id:123`
+selects a device by ID. Use `id:NUMBER` to disambiguate duplicate labels.
+`devices` lists the available IDs.
 
 ```bash
 ./hubitat-cli.sh devices

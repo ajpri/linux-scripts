@@ -49,20 +49,20 @@
 # Cron (monthly; absolute paths):
 # 0 3 1 * * /bin/bash /path/to/download-iso.sh debian /mnt/isos >> /path/to/iso.log 2>&1
 
-# Edit these defaults periodically. Help examples use these same values.
+# Set a version to latest for automatic stable discovery, or pin a version.
 DEFAULT_WIN11_EDITION="multi"
-DEFAULT_WINSERVER_VERSION="2025"
-DEFAULT_UBUNTU_VERSION="26.04"
+DEFAULT_WINSERVER_VERSION="latest"
+DEFAULT_UBUNTU_VERSION="latest"
 DEFAULT_UBUNTU_EDITION="desktop"
-DEFAULT_DEBIAN_VERSION="13"
-DEFAULT_FEDORA_VERSION="45"
+DEFAULT_DEBIAN_VERSION="latest"
+DEFAULT_FEDORA_VERSION="latest"
 DEFAULT_FEDORA_EDITION="workstation"
-DEFAULT_XCPNG_VERSION="8.3"
-DEFAULT_PROXMOX_VERSION="9.3"
-DEFAULT_TRUENAS_VERSION="27"
-DEFAULT_OPNSENSE_VERSION="26.7"
-DEFAULT_QUBES_VERSION="4.3"
-DEFAULT_OMV_VERSION="8"
+DEFAULT_XCPNG_VERSION="latest"
+DEFAULT_PROXMOX_VERSION="latest"
+DEFAULT_TRUENAS_VERSION="latest"
+DEFAULT_OPNSENSE_VERSION="latest"
+DEFAULT_QUBES_VERSION="latest"
+DEFAULT_OMV_VERSION="latest"
 DEFAULT_LINUXMINT_EDITION="cinnamon"
 DEFAULT_POPOS_EDITION="generic"
 
@@ -92,7 +92,7 @@ DOWNLOAD USING DEFAULTS
   $0 win11       # Current Windows 11, English x64; edition: $DEFAULT_WIN11_EDITION
   $0 winserver   # Windows Server Evaluation $DEFAULT_WINSERVER_VERSION
   $0 ubuntu      # Ubuntu ${DEFAULT_UBUNTU_EDITION^} $DEFAULT_UBUNTU_VERSION
-  $0 debian      # Latest Debian $DEFAULT_DEBIAN_VERSION netinst
+  $0 debian      # Debian $DEFAULT_DEBIAN_VERSION netinst
   $0 fedora      # Fedora ${DEFAULT_FEDORA_EDITION^} $DEFAULT_FEDORA_VERSION
   $0 xcpng       # XCP-ng $DEFAULT_XCPNG_VERSION
   $0 proxmox     # Proxmox VE $DEFAULT_PROXMOX_VERSION
@@ -107,9 +107,9 @@ DOWNLOAD USING DEFAULTS
   $0 arch        # Current Arch Linux installation ISO, x86_64
   $0 gparted     # Current stable GParted Live, amd64
   $0 chromeosflex # Current stable ChromeOS Flex, x86-64 .img disk image
-  $0 openmediavault # Latest OpenMediaVault $DEFAULT_OMV_VERSION amd64 ISO (alias: omv)
+  $0 openmediavault # OpenMediaVault $DEFAULT_OMV_VERSION amd64 ISO (alias: omv)
   $0 netbootxyz  # Current netboot.xyz BIOS/UEFI network-boot ISO
-  $0 qubes       # Qubes OS $DEFAULT_QUBES_VERSION, newest stable x86_64 ISO in that family
+  $0 qubes       # Qubes OS $DEFAULT_QUBES_VERSION, stable x86_64 ISO
 
 COMMON EXAMPLES
 
@@ -148,7 +148,7 @@ product_help() {
     printf 'Usage: %s %s [FOLDER] [OPTIONS]\n\n' "$0" "$product"
     case $product in
         openmediavault) cat <<HELP
-OpenMediaVault amd64 installer. Default major version: $DEFAULT_OMV_VERSION.
+OpenMediaVault amd64 installer. Default selection: $DEFAULT_OMV_VERSION.
 --version MAJOR selects the newest numerically named ISO in that major family.
 Numeric release directories only; preview-suffixed names are excluded.
 Uses the project's SourceForge ISO directory and the selected ISO's SHA256 file.
@@ -212,7 +212,9 @@ HELP
         ;;
         winserver) cat <<HELP
 Windows Server Evaluation x64 English (US). Default: $DEFAULT_WINSERVER_VERSION.
---version 2022|2025. Setup offers Standard/Datacenter and Core/Desktop Experience.
+Discovers Microsoft's current stable LTSC release when set to latest.
+--version YEAR selects a published Evaluation release, such as 2022 or 2025.
+Setup offers Standard/Datacenter and Core/Desktop Experience.
 Official Microsoft source; checks size, strong ETag if available, and ISO structure.
 SHA256 is calculated for reference; no published checksum comparison is available.
 Output: WinServerEval_<year>_<YYMMDD>.iso. Cleanup: same year only.
@@ -222,6 +224,7 @@ HELP
 Ubuntu amd64. Defaults: $DEFAULT_UBUNTU_EDITION $DEFAULT_UBUNTU_VERSION.
 --edition desktop|server. Server uses the live-server installer.
 --version YY.MM selects the newest point ISO within that release family.
+Latest selects the newest released family in standard support, including interim releases.
 Released LTS/interim families must be within standard support (not Pro/ESM-only).
 No release allowlist; support dates come from upstream distro-info data.
 Official images/checksums: https://releases.ubuntu.com/
@@ -230,7 +233,8 @@ Cleanup: same edition and family only.
 HELP
         ;;
         debian) cat <<HELP
-Debian amd64 netinst. Default major: $DEFAULT_DEBIAN_VERSION.
+Debian amd64 netinst. Default selection: $DEFAULT_DEBIAN_VERSION.
+Latest selects the newest point release from the current stable image directory.
 --version MAJOR selects the newest published numeric point release in that major.
 Any positive major is accepted if official images exist; no preview substitution.
 Uses https://cdimage.debian.org/debian-cd/ and its official image archive.
@@ -251,7 +255,7 @@ Cleanup: same edition and version only.
 HELP
         ;;
         xcpng) cat <<HELP
-XCP-ng x86_64. Default family: $DEFAULT_XCPNG_VERSION.
+XCP-ng x86_64. Default selection: $DEFAULT_XCPNG_VERSION.
 --version FAMILY selects its newest stable patch/update/refresh (8.3 includes U2).
 An exact patch/update/refresh or preview selector is also accepted if published.
 Examples: --version 8.3.1; --version 8.3-U2; --version 8.3.0-rc2.
@@ -261,7 +265,7 @@ Cleanup: same stable family, or same exact preview, only.
 HELP
         ;;
         proxmox) cat <<HELP
-Proxmox VE amd64. Default family: $DEFAULT_PROXMOX_VERSION.
+Proxmox VE amd64. Default selection: $DEFAULT_PROXMOX_VERSION.
 --version FAMILY selects its newest numeric patch/build; exact builds and previews
 are supported: --version 9.2-1; --version 9.0-BETA-1 (if listed).
 Uses https://enterprise.proxmox.com/iso/ with official SHA256 verification.
@@ -272,7 +276,7 @@ Cleanup: same stable family, or same exact preview, only.
 HELP
         ;;
         truenas) cat <<HELP
-Linux-based TrueNAS SCALE / Community Edition. Default family: $DEFAULT_TRUENAS_VERSION.
+Linux-based TrueNAS SCALE / Community Edition. Default selection: $DEFAULT_TRUENAS_VERSION.
 --version 27 selects the newest stable ISO in that major version.
 --version 25.10 selects the newest stable patch in that release series.
 For an exact release or preview, use --version 25.10.7 or --version 27.0.0-RC.1.
@@ -294,9 +298,10 @@ HELP
         ;;
         opnsense) cat <<HELP
 OPNsense Community Edition amd64 DVD ISO (live system/installer).
-Default family: $DEFAULT_OPNSENSE_VERSION. --version FAMILY overrides it.
-Selects the newest published numeric installer within that family, without
-switching families or substituting preview/business images. Verifies the official
+Default selection: $DEFAULT_OPNSENSE_VERSION. --version FAMILY pins a release series.
+Selects the newest published numeric Community installer. An explicit family
+limits selection to that series. Reads the actual DVD ISO filename from the
+release directory, including refreshed installers. Verifies the official
 SHA256 of the bzip2 archive, then extracts and validates the ISO locally.
 Source: https://pkg.opnsense.org/releases/
 Output: OPNsense_<family>_<YYMMDD>.iso. Cleanup: same family only; other versions
@@ -368,9 +373,9 @@ Output: Arch_<YYMMDD>.iso (run date). Cleanup: prior managed Arch ISO files.
 HELP
         ;;
         qubes) cat <<HELP
-Qubes OS x86_64. Default family: $DEFAULT_QUBES_VERSION.
+Qubes OS x86_64. Default selection: $DEFAULT_QUBES_VERSION.
 --version FAMILY selects the newest stable point release within that family.
-No automatic switch to another family; release candidates are excluded.
+Release candidates are excluded.
 Checks the published SHA256 and the ISO's detached PGP signature. The release
 key must be certified by the Qubes master key whose fingerprint is pinned in
 this script. Missing/invalid keys or signatures fail; verification is mandatory.
@@ -379,7 +384,7 @@ Signature verification runs without prompts,
 using a temporary keyring; your personal GPG keyring and trust settings are unused.
 Source: https://ftp.qubes-os.org/iso/ and https://keys.qubes-os.org/keys/
 Output: Qubes_<family>_<YYMMDD>.iso. Cleanup: same family only.
-Example: $0 qubes /mnt/isos --version $DEFAULT_QUBES_VERSION
+Example: $0 qubes /mnt/isos --version 4.3
 HELP
         ;;
     esac
@@ -392,6 +397,7 @@ Common options:
   --help, -h       Show this help without downloading.
 Folder defaults to . and must exist. Quote paths containing spaces.
 Options accept --version=VALUE / --edition=VALUE where supported.
+For products with --version, use --version latest for automatic stable discovery.
 Without --keep-existing, verified downloads replace today's file and prune the
 managed history described above. Other products remain untouched.
 Missing dependencies: offers installation on Fedora/Debian/Ubuntu families only
@@ -565,6 +571,7 @@ while (( $# )); do
     shift
 done
 # Validate simple selectors before touching the destination or contacting sources.
+[[ $requested != latest ]] || requested=''
 case $product in
     win11)
         choice=${edition,,}; choice=${choice//-/}; choice=${choice//_/}; choice=${choice// /}
@@ -597,16 +604,16 @@ case $product in
             iotenterprises|iotenterpriseltsc) edition=IoTEnterpriseS ;;
             *) die "Unknown Windows edition: $edition. Choose multi, home, pro, education, their N variants, home-single-language, pro-education, or pro-workstations; see win11 --help for details." ;;
         esac ;;
-    qubes) [[ $requested =~ ^[1-9][0-9]*\.[0-9]+$ ]] || die 'Use a Qubes release family such as 4.3 (without a point suffix).' ;;
-    opnsense) [[ $requested =~ ^[0-9]{2}\.[0-9]+$ ]] || die 'Use an OPNsense release family such as 26.7 or 26.1.' ;;
+    qubes) [[ -z $requested || $requested =~ ^[1-9][0-9]*\.[0-9]+$ ]] || die 'Use a Qubes release family such as 4.3 (without a point suffix).' ;;
+    opnsense) [[ -z $requested || $requested =~ ^[0-9]{2}\.[0-9]+$ ]] || die 'Use an OPNsense release family such as 26.7 or 26.1.' ;;
     linuxmint) [[ $edition == cinnamon || $edition == mate || $edition == xfce ]] || die 'LinuxMint edition must be cinnamon, mate, or xfce.' ;;
     popos) [[ $edition == generic || $edition == nvidia ]] || die 'Pop!_OS edition must be generic or nvidia.' ;;
-    winserver) [[ $requested == 2022 || $requested == 2025 ]] || die 'Choose Server version 2022 or 2025.' ;;
+    winserver) [[ -z $requested || $requested =~ ^20[0-9]{2}$ ]] || die 'Use a Windows Server release year such as 2022 or 2025.' ;;
     ubuntu)
-        [[ $requested =~ ^[0-9]{2}\.(04|10)$ ]] || die 'Use a release family such as 24.04 or 26.10 (without a point suffix).'
+        [[ -z $requested || $requested =~ ^[0-9]{2}\.(04|10)$ ]] || die 'Use a release family such as 24.04 or 26.10 (without a point suffix).'
         [[ $edition == desktop || $edition == server ]] || die 'Ubuntu edition must be desktop or server.' ;;
     debian|fedora|openmediavault)
-        [[ $requested =~ ^[1-9][0-9]*$ ]] || die 'Version must be a positive whole release number.'
+        [[ -z $requested || $requested =~ ^[1-9][0-9]*$ ]] || die 'Version must be a positive whole release number.'
         if [[ $product == fedora ]]; then
             [[ $edition == workstation || $edition == server ]] || die 'Fedora edition must be workstation or server.'
         fi ;;
@@ -785,12 +792,44 @@ def resolve_winserver(work, requested, edition):
     import re
     import subprocess
     import sys
+    from html.parser import HTMLParser
     from pathlib import Path
-    from urllib.parse import unquote, urlsplit
+    from urllib.parse import unquote, urljoin, urlsplit
 
-    url = ('https://go.microsoft.com/fwlink/p/?LinkID=2195280&clcid=0x409&culture=en-us&country=US'
-           if requested == '2022' else 'https://aka.ms/WinServ2025iso-enus')
+    release_info = 'https://learn.microsoft.com/en-us/windows/release-health/windows-server-release-info'
+    # The 2025 Evaluation download page mislabels its ISO link as Preview.
+    # Retain the established stable links for the two previously supported years.
+    known_urls = {
+        '2022': 'https://go.microsoft.com/fwlink/p/?LinkID=2195280&clcid=0x409&culture=en-us&country=US',
+        '2025': 'https://aka.ms/WinServ2025iso-enus',
+    }
     try:
+        version = requested
+        if not version:
+            page = download_page(release_info)
+            text = ' '.join(' '.join(page.text).split())
+            versions = set(re.findall(r'Windows Server (20\d{2}) is the current LTSC release\b', text))
+            if len(versions) != 1:
+                raise RuntimeError('Microsoft did not uniquely identify the current Windows Server LTSC release.')
+            version = versions.pop()
+        url = known_urls.get(version)
+        if not url:
+            page_url = 'https://www.microsoft.com/en-us/evalcenter/download-windows-server-' + version
+            label = re.compile(r'(?:64-bit edition\s*:\s*)?Download Windows Server '
+                               + re.escape(version) + r' ISO 64-bit \(en-US\)', re.I)
+            class EvaluationPage(HTMLParser):
+                def __init__(self):
+                    super().__init__()
+                    self.urls = set()
+                def handle_starttag(self, tag, attrs):
+                    attrs = dict(attrs)
+                    if tag == 'a' and attrs.get('href') and label.fullmatch(attrs.get('aria-label', '')):
+                        self.urls.add(urljoin(page_url, attrs['href']))
+            page = EvaluationPage()
+            page.feed(fetch_metadata(page_url))
+            if len(page.urls) != 1:
+                raise RuntimeError('Microsoft did not publish one stable English x64 Evaluation ISO link for ' + version)
+            url = page.urls.pop()
         start = urlsplit(url)
         if (start.scheme != 'https' or start.username or start.password
             or not ((start.hostname or '').endswith('.microsoft.com') or start.hostname in ('microsoft.com', 'aka.ms'))):
@@ -826,6 +865,7 @@ def resolve_winserver(work, requested, edition):
         if etag and not re.fullmatch(r'"[^"\x00-\x20\x7f]+"', etag):
             raise RuntimeError('Unexpected Microsoft ETag format.')
         (work / 'url').write_text(resolved)
+        (work / 'version').write_text(version)
         (work / 'size').write_text(sizes[0])
         (work / 'etag').write_text(etag)
         print('Selected Microsoft ISO: ' + name)
@@ -858,14 +898,27 @@ def resolve_ubuntu(work, requested, edition):
         reader = csv.DictReader(io.StringIO(fetch(lifecycle_url)))
         if not {'version', 'release', 'eol'}.issubset(reader.fieldnames or []):
             raise RuntimeError('Unexpected upstream lifecycle data format.')
-        rows = [row for row in reader if row.get('version', '').split()[:1] == [version]]
-        if len(rows) != 1:
-            raise RuntimeError('Release family not uniquely listed in lifecycle data: ' + version)
-        row = rows[0]
-        release = datetime.date.fromisoformat(row['release'])
-        eol_field = 'eol-server' if edition == 'server' and row.get('eol-server') else 'eol'
-        end = datetime.date.fromisoformat(row[eol_field])
         today = datetime.date.today()
+        supported = {}
+        for row in reader:
+            family = row.get('version', '').split()[0] if row.get('version') else ''
+            if not re.fullmatch(r'\d{2}\.(?:04|10)', family) or (version and family != version):
+                continue
+            eol_field = 'eol-server' if edition == 'server' and row.get('eol-server') else 'eol'
+            if not row.get('release') or not row.get(eol_field):
+                continue
+            if family in supported:
+                raise RuntimeError('Release family not uniquely listed in lifecycle data: ' + family)
+            supported[family] = (datetime.date.fromisoformat(row['release']),
+                                 datetime.date.fromisoformat(row[eol_field]))
+        if not version:
+            available = [family for family, (start, end) in supported.items() if start <= today < end]
+            if not available:
+                raise RuntimeError('No released Ubuntu family is within standard support.')
+            version = max(available, key=lambda value: tuple(map(int, value.split('.'))))
+        if version not in supported:
+            raise RuntimeError('Release family not uniquely listed with support dates: ' + version)
+        release, end = supported[version]
         if not release <= today < end:
             raise RuntimeError(f'Ubuntu {version} {edition} is not within standard support '
                                f'(release {release}, support ends {end}); no substitute was selected.')
@@ -892,7 +945,7 @@ def resolve_ubuntu(work, requested, edition):
         if len(names) != 1:
             raise RuntimeError('Ambiguous latest point release; no ISO was substituted.')
         name = names[0]
-        for key, value in [('url', base + version + '/' + name), ('sha256', candidates[name][1])]:
+        for key, value in [('url', base + version + '/' + name), ('sha256', candidates[name][1]), ('version', version)]:
             (work / key).write_text(value)
         print('Selected official ISO: ' + name)
         print(f'Standard support ends: {end}')
@@ -927,7 +980,7 @@ def resolve_debian(work, requested, edition):
                 return
             href = dict(attrs).get('href', '')
             match = re.fullmatch(r'([1-9][0-9]*(?:\.[0-9]+)+)/', href)
-            if match and match[1].split('.')[0] == major:
+            if match and (not major or match[1].split('.')[0] == major):
                 self.versions.add(match[1])
 
     def versions_at(base):
@@ -938,11 +991,11 @@ def resolve_debian(work, requested, edition):
     try:
         base = current_base
         versions = versions_at(base)
-        if not versions:
+        if not versions and major:
             base = archive_base
             versions = versions_at(base)
         if not versions:
-            raise RuntimeError('No official numeric point release found for Debian ' + major)
+            raise RuntimeError('No official numeric point release found for Debian ' + (major or 'stable'))
         version = max(versions, key=lambda v: tuple(map(int, v.split('.'))))
         base = base + version + '/amd64/iso-cd/'
         name = f'debian-{version}-amd64-netinst.iso'
@@ -981,15 +1034,16 @@ def resolve_fedora(work, requested, edition):
         data = json.loads(response.stdout)
         if not isinstance(data, list):
             raise RuntimeError('Unexpected official release metadata format.')
-        number = re.escape(version)
-        pattern = (rf'Fedora-Workstation-Live-{number}-[0-9]+(?:\.[0-9]+)*\.x86_64\.iso'
+        pattern = (r'Fedora-Workstation-Live-([1-9][0-9]*)-[0-9]+(?:\.[0-9]+)*\.x86_64\.iso'
                    if edition == 'Workstation' else
-                   rf'Fedora-Server-dvd-x86_64-{number}-[0-9]+(?:\.[0-9]+)*\.iso')
-        matches = set()
+                   r'Fedora-Server-dvd-x86_64-([1-9][0-9]*)-[0-9]+(?:\.[0-9]+)*\.iso')
+        releases = {}
         for row in data:
             if not isinstance(row, dict):
                 continue
-            if (row.get('version') != version or row.get('arch') != 'x86_64'
+            number = row.get('version')
+            if (not isinstance(number, str) or not re.fullmatch(r'[1-9][0-9]*', number)
+                    or (version and number != version) or row.get('arch') != 'x86_64'
                     or row.get('variant') != edition or row.get('subvariant') != edition):
                 continue
             url = row.get('link', '')
@@ -997,11 +1051,19 @@ def resolve_fedora(work, requested, edition):
                 continue
             parsed = urlsplit(url)
             name = parsed.path.rsplit('/', 1)[-1]
-            expected_path = f'/pub/fedora/linux/releases/{version}/{edition}/x86_64/iso/{name}'
+            expected_path = f'/pub/fedora/linux/releases/{number}/{edition}/x86_64/iso/{name}'
+            image = re.fullmatch(pattern, name)
             if (parsed.scheme != 'https' or parsed.netloc != 'download.fedoraproject.org'
                     or parsed.path != expected_path or parsed.query or parsed.fragment
-                    or not re.fullmatch(pattern, name)):
+                    or not image or image[1] != number):
                 continue
+            releases.setdefault(number, []).append(row)
+        if not version and releases:
+            version = max(releases, key=int)
+        matches = set()
+        for row in releases.get(version, []):
+            url = row['link']
+            name = urlsplit(url).path.rsplit('/', 1)[-1]
             sha = row.get('sha256', '')
             size = str(row.get('size', ''))
             if not isinstance(sha, str) or not re.fullmatch(r'[0-9a-fA-F]{64}', sha):
@@ -1010,10 +1072,10 @@ def resolve_fedora(work, requested, edition):
                 raise RuntimeError('Missing or invalid official size for ' + name)
             matches.add((url, sha.lower(), size))
         if len(matches) != 1:
-            raise RuntimeError(f'Expected one released {edition} x86_64 ISO for Fedora {version}; '
+            raise RuntimeError(f'Expected one released {edition} x86_64 ISO for Fedora {version or "latest"}; '
                                f'found {len(matches)}. No other version or preview was substituted.')
         url, sha, size = matches.pop()
-        for key, value in [('url', url), ('sha256', sha), ('size', size)]:
+        for key, value in [('url', url), ('sha256', sha), ('size', size), ('version', version)]:
             (work / key).write_text(value)
         print('Selected official ISO: ' + url.rsplit('/', 1)[-1])
     except Exception as exc:
@@ -1026,6 +1088,7 @@ def resolve_xcpng(work, requested, edition):
     from pathlib import Path
 
 
+    base_url = 'https://updates.xcp-ng.org/isos/'
     # Known public stable/preview names only. Unknown suffixes never become stable.
     release_pattern = r'(?P<major>\d+)\.(?P<minor>\d+)(?:\.(?P<patch>\d+))?(?:-U(?P<update>\d+))?'
     refresh_pattern = r'(?:-(?P<date>\d{8})(?:\.(?P<revision>\d+))?)?'
@@ -1055,7 +1118,7 @@ def resolve_xcpng(work, requested, edition):
 
     def entries(series, old=False):
         relative = series + ('/old/' if old else '/')
-        text = fetch('https://updates.xcp-ng.org/isos/' + relative + 'SHA256SUMS', optional=old)
+        text = fetch(base_url + relative + 'SHA256SUMS', optional=old)
         if text is None:
             return []
         result = []
@@ -1084,10 +1147,8 @@ def resolve_xcpng(work, requested, edition):
     try:
         request = request_pattern.fullmatch(requested)
         preview_request = preview_request_pattern.fullmatch(requested)
-        if not request and not preview_request:
-            raise RuntimeError('Specify a version with --version, e.g. 8.3, 8.3.1, 8.3-U2, or 8.3.0-rc2. Automatic latest/stable selection is not supported.')
-        selector = request or preview_request
-        series = family_of(selector)
+        if requested and not request and not preview_request:
+            raise RuntimeError('Specify a version with --version, e.g. 8.3, 8.3.1, 8.3-U2, or 8.3.0-rc2.')
         def matches(row):
             if preview_request or (request and request['date']):
                 return row['name'].casefold() == ('xcp-ng-' + requested + '.iso').casefold()
@@ -1104,11 +1165,22 @@ def resolve_xcpng(work, requested, edition):
             if request['update'] is not None and request['patch'] is None and row['patch']:
                 return False
             return True
-        candidates = [row for row in entries(series) if matches(row)]
+        if requested:
+            series = family_of(request or preview_request)
+            candidates = [row for row in entries(series) if matches(row)]
+            if not candidates:
+                candidates = [row for row in entries(series, old=True) if matches(row)]
+        else:
+            page = download_page(base_url)
+            families = {url[len(base_url):-1] for url in page.links if url.startswith(base_url)
+                        and re.fullmatch(r'[1-9][0-9]*\.[0-9]+/', url[len(base_url):])}
+            candidates = []
+            for series in sorted(families, key=lambda value: tuple(map(int, value.split('.'))), reverse=True):
+                candidates = [row for row in entries(series) if row['stable']]
+                if candidates:
+                    break
         if not candidates:
-            candidates = [row for row in entries(series, old=True) if matches(row)]
-        if not candidates:
-            raise RuntimeError('No published full installer with an official checksum matches ' + requested + '. No other version was substituted.')
+            raise RuntimeError('No published full installer with an official checksum matches ' + (requested or 'the latest stable release') + '.')
         row = max(candidates, key=lambda x: (x['patch'], x['update'], x['date'], x['revision']))
         label = row['family'] if row['stable'] else row['name'][len('xcp-ng-'):-len('.iso')]
         url = 'https://mirrors.xcp-ng.org/isos/' + row['relative'] + row['name'] + '?https=1'
@@ -1142,9 +1214,9 @@ def resolve_proxmox(work, requested, edition):
     preview_pattern = re.compile(r'proxmox-ve_(\d+\.\d+(?:\.\d+)?)-(ALPHA|BETA|RC)-(\d+)\.iso', re.I)
     try:
         request = request_pattern.fullmatch(requested)
-        if not request:
-            raise RuntimeError('Specify a VE family such as 9.2, an exact ISO such as 9.2-1, or an exact preview such as 9.0-BETA-1. Automatic latest/stable selection is not supported.')
-        wanted = tuple(map(int, request[1].split('.')))
+        if requested and not request:
+            raise RuntimeError('Specify a VE family such as 9.2, an exact ISO such as 9.2-1, or an exact preview such as 9.0-BETA-1.')
+        wanted = tuple(map(int, request[1].split('.'))) if request else ()
         rows = []
         hashes = {}
         for line in fetch(base_url + 'SHA256SUMS').splitlines():
@@ -1159,9 +1231,9 @@ def resolve_proxmox(work, requested, edition):
             if not image:
                 continue
             numeric = tuple(map(int, image[1].split('.')))
-            if numeric[:2] != wanted[:2]:
+            if request and numeric[:2] != wanted[:2]:
                 continue
-            if request[3]:
+            if request and request[3]:
                 if not preview or name.casefold() != ('proxmox-ve_' + requested + '.iso').casefold():
                     continue
             else:
@@ -1169,7 +1241,7 @@ def resolve_proxmox(work, requested, edition):
                     continue
                 if len(wanted) == 3 and numeric != wanted:
                     continue
-                if request[2] and (numeric != wanted or int(stable[2]) != int(request[2])):
+                if request and request[2] and (numeric != wanted or int(stable[2]) != int(request[2])):
                     continue
             if name in hashes and hashes[name] != sha.lower():
                 raise RuntimeError('Conflicting official SHA-256 values for ' + name)
@@ -1177,7 +1249,7 @@ def resolve_proxmox(work, requested, edition):
             revision = int(stable[2]) if stable else int(preview[3])
             rows.append((numeric, revision, name, sha.lower(), bool(preview)))
         if not rows:
-            raise RuntimeError('No checksummed AMD64 VE installer matches ' + requested + '; no other family, preview, architecture, or product was substituted.')
+            raise RuntimeError('No checksummed AMD64 VE installer matches ' + (requested or 'the latest stable release') + '.')
         numeric, revision, name, sha, preview = max(rows, key=lambda row: (row[0], row[1]))
         family = '.'.join(map(str, numeric[:2]))
         label = name[len('proxmox-ve_'):-len('.iso')] if preview else family
@@ -1232,9 +1304,9 @@ def resolve_truenas(work, requested, edition):
     try:
         request = version_pattern.fullmatch(requested)
         wanted = numbers(request[1]) if request else ()
-        if not wanted or wanted[0] < 22 or (len(wanted) == 1 and (wanted[0] < 27 or request[2])):
-            raise RuntimeError('Specify a SCALE/Community Edition family such as 27 or 25.10, an exact release such as 25.10.7, or an exact preview such as 27.0.0-RC.1. latest/stable and CORE versions are not supported.')
-        family_only = len(wanted) <= 2 and not request[2]
+        if requested and (not wanted or wanted[0] < 22 or (len(wanted) == 1 and (wanted[0] < 27 or request[2]))):
+            raise RuntimeError('Specify a SCALE/Community Edition family such as 27 or 25.10, an exact release such as 25.10.7, or an exact preview such as 27.0.0-RC.1. CORE versions are not supported.')
+        family_only = not request or (len(wanted) <= 2 and not request[2])
         index = Index()
         index.feed(fetch(base_url))
         candidates = []
@@ -1243,6 +1315,8 @@ def resolve_truenas(work, requested, edition):
             version = image_pattern.fullmatch(name)[1]
             parsed = version_pattern.fullmatch(version)
             numeric = numbers(parsed[1])
+            if numeric[0] < 22:
+                continue
             if family_only:
                 if parsed[2] or numeric[:len(wanted)] != wanted:
                     continue
@@ -1251,7 +1325,7 @@ def resolve_truenas(work, requested, edition):
                 continue
             candidates.append((numeric, version, url, name, bool(parsed[2])))
         if not candidates:
-            raise RuntimeError('No published ISO matches ' + requested + '; no other family or preview was substituted.')
+            raise RuntimeError('No published ISO matches ' + (requested or 'the latest stable release') + '.')
         newest = max(row[0] for row in candidates)
         selected = [row for row in candidates if row[0] == newest]
         if len(selected) != 1:
@@ -1375,28 +1449,39 @@ def resolve_hbcdpe(work, requested, edition):
             self.rows = []
             self.row = None
             self.cell = None
+            self.in_button = False
             self.links = set()
         def handle_starttag(self, tag, attrs):
             attrs = dict(attrs)
             if tag == 'tr':
                 self.row = []
-            elif tag in ('td', 'th') and self.row is not None:
+            elif tag == 'dt':
+                self.row = []
                 self.cell = []
+            elif tag in ('td', 'th', 'dd') and self.row is not None:
+                self.cell = []
+            elif tag == 'button':
+                self.in_button = True
             if tag == 'a':
                 url = urljoin(page_url, attrs.get('href', ''))
                 parsed = urlsplit(url)
+                image = re.fullmatch(r'/files/HBCD_PE_x64(?:_v(\d+\.\d+\.\d+))?\.iso', parsed.path)
                 if (parsed.scheme == 'https' and parsed.netloc in ('www.hirensbootcd.org', 'hirensbootcd.org')
-                    and parsed.path == '/files/HBCD_PE_x64.iso' and not parsed.query and not parsed.fragment):
-                    self.links.add(url)
+                    and image and not parsed.query and not parsed.fragment):
+                    self.links.add((url, image[1]))
         def handle_data(self, data):
+            if self.in_button:
+                return
             self.text.append(data)
             if self.cell is not None:
                 self.cell.append(data)
         def handle_endtag(self, tag):
-            if tag in ('td','th') and self.cell is not None:
+            if tag == 'button':
+                self.in_button = False
+            if tag in ('td', 'th', 'dt', 'dd') and self.cell is not None:
                 self.row.append(' '.join(''.join(self.cell).split()))
                 self.cell = None
-            if tag == 'tr' and self.row is not None:
+            if tag in ('tr', 'dd') and self.row is not None:
                 self.rows.append(self.row)
                 self.row = None
     try:
@@ -1408,22 +1493,26 @@ def resolve_hbcdpe(work, requested, edition):
         page = Page()
         page.feed(response.stdout.decode('utf-8-sig'))
         text = ' '.join(' '.join(page.text).split())
-        versions = set(re.findall(r"Hiren[’']s BootCD PE x64\s*\(v(\d+\.\d+\.\d+)\)",text))
+        versions = set(re.findall(r"Hiren[’']s BootCD PE x64\s*\(?v(\d+\.\d+\.\d+)\b", text))
         advertised = next(iter(versions)) if len(versions) == 1 else None
-        hashes = {row[1].lower() for row in page.rows if len(row)==2 and row[0]=='ISO SHA-256'
-                  and re.fullmatch(r'[0-9a-fA-F]{64}',row[1])}
+        hashes = {row[1].lower() for row in page.rows if len(row) == 2
+                  and row[0] in ('ISO SHA-256', 'SHA-256')
+                  and re.fullmatch(r'[0-9a-fA-F]{64}', row[1])}
         sizes = set()
         for row in page.rows:
-            if len(row)==2 and row[0]=='Filesize':
+            if len(row) == 2 and row[0] in ('Filesize', 'File size'):
                 match = re.search(r'\(([\d,]+)\s+bytes\)',row[1],re.I)
                 if match:
                     sizes.add(int(match[1].replace(',','')))
         if len(page.links)!=1 or len(hashes)!=1 or len(sizes)!=1:
             raise RuntimeError('Cannot identify one project ISO URL, SHA-256, and byte size; refusing to guess.')
+        url, link_version = page.links.pop()
+        if link_version and link_version != advertised:
+            raise RuntimeError('Project ISO URL does not match the uniquely advertised HBCD PE release.')
         size = sizes.pop()
         if size < 32774:
             raise RuntimeError('Project ISO byte size is too small.')
-        (work/'url').write_text(page.links.pop())
+        (work/'url').write_text(url)
         (work/'sha256').write_text(hashes.pop())
         (work/'size').write_text(str(size))
         print('Selected Hiren\'s BootCD PE x64 release: ' + advertised if advertised else 'Selected the current project HBCD PE x64 ISO.')
@@ -1471,10 +1560,10 @@ def resolve_openmediavault(work, requested, edition):
     for url in page.links:
         if url.startswith(base):
             match = re.fullmatch(r'([0-9]+(?:\.[0-9]+)+)/', url[len(base):])
-            if match and match[1].split('.')[0] == requested:
+            if match and (not requested or match[1].split('.')[0] == requested):
                 versions.add(match[1])
     if not versions:
-        raise RuntimeError('No numeric OpenMediaVault ISO release found for major ' + requested)
+        raise RuntimeError('No numeric OpenMediaVault ISO release found for ' + (requested or 'the latest stable release'))
     version = max(versions, key=lambda value: tuple(map(int, value.split('.'))))
     name = f'openmediavault_{version}-amd64.iso'
     url = f'https://downloads.sourceforge.net/project/openmediavault/iso/{version}/{name}'
@@ -1763,16 +1852,31 @@ def resolve_opnsense(work, requested, edition):
     for url in page.links:
         if url.startswith(base):
             match = re.fullmatch(r'([0-9]{2}\.[0-9]+(?:\.[0-9]+)*)/', url[len(base):])
-            if match and match[1].split('.')[:2] == requested.split('.'):
+            if match and (not requested or match[1].split('.')[:2] == requested.split('.')):
                 versions.add(match[1])
     if not versions:
-        raise RuntimeError('No published stable OPNsense installer found for family ' + requested)
-    version = max(versions, key=lambda v: tuple(map(int, v.split('.'))))
-    base += version + '/'
-    name = f'OPNsense-{version}-dvd-amd64.iso.bz2'
-    sha = published_sha256(fetch_metadata(base + f'OPNsense-{version}-checksums-amd64.sha256'), name)
-    (work / 'url').write_text(base + name)
-    (work / 'version').write_text(requested)
+        raise RuntimeError('No published stable OPNsense installer found for ' + (requested or 'the latest release'))
+    latest_directory = max(versions, key=lambda v: tuple(map(int, v.split('.'))))
+    family = '.'.join(latest_directory.split('.')[:2])
+    candidates = []
+    for directory in versions:
+        if '.'.join(directory.split('.')[:2]) != family:
+            continue
+        folder = base + directory + '/'
+        for url in download_page(folder).links:
+            if not url.startswith(folder):
+                continue
+            image = re.fullmatch(r'OPNsense-(\d{2}\.\d+(?:\.\d+)*)-dvd-amd64\.iso\.bz2', url[len(folder):])
+            if image and '.'.join(image[1].split('.')[:2]) == family:
+                candidates.append((tuple(map(int, image[1].split('.'))),
+                                   tuple(map(int, directory.split('.'))), image[1], url))
+    if not candidates:
+        raise RuntimeError('No stable amd64 Community DVD ISO found for OPNsense ' + family)
+    _, _, version, url = max(candidates)
+    folder, name = url.rsplit('/', 1)
+    sha = published_sha256(fetch_metadata(folder + f'/OPNsense-{version}-checksums-amd64.sha256'), name)
+    (work / 'url').write_text(url)
+    (work / 'version').write_text(family)
     (work / 'sha256').write_text(sha)
     print('Selected stable OPNsense Community installer: ' + name)
 
@@ -1862,17 +1966,18 @@ def resolve_qubes(work, requested, edition):
     for url in page.links:
         if url.startswith(base):
             match = re.fullmatch(r'Qubes-R([0-9]+\.[0-9]+(?:\.[0-9]+)?)-x86_64\.iso', url[len(base):])
-            if match and match[1].split('.')[:2] == requested.split('.'):
+            if match and (not requested or match[1].split('.')[:2] == requested.split('.')):
                 images.add((tuple(map(int, match[1].split('.'))), url[len(base):]))
     if not images:
-        raise RuntimeError('No stable Qubes x86_64 ISO found for family ' + requested)
-    _, name = max(images)
+        raise RuntimeError('No stable Qubes x86_64 ISO found for ' + (requested or 'the latest release'))
+    numeric, name = max(images)
+    family = '.'.join(map(str, numeric[:2]))
     url = base + name
     sha = published_sha256(fetch_metadata(url + '.DIGESTS'), name)
     (work / 'qubes-iso.asc').write_text(fetch_metadata(url + '.asc'))
-    prepare_qubes_keyring(work, requested)
+    prepare_qubes_keyring(work, family)
     (work / 'url').write_text(url)
-    (work / 'version').write_text(requested)
+    (work / 'version').write_text(family)
     (work / 'sha256').write_text(sha)
     print('Selected stable Qubes ISO: ' + name)
 

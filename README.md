@@ -133,8 +133,8 @@ backups outside the requested retention window.
 
 ## hubitat-cli.sh
 
-Inspect devices and send commands through Hubitat Maker API. The first run opens
-configuration and an interactive menu.
+Choose a device, then an action from its supported commands. The first run
+guides you through Hubitat Maker API setup.
 
 **Requires:** Bash 4+, curl, jq, and a configured Hubitat Maker API instance.
 

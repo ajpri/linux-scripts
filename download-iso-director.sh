@@ -14,7 +14,7 @@ case "$DAY" in
     01) "$DOWNLOADER" fedora --edition workstation -- "$SAVE_PATH" ;;
     02) "$DOWNLOADER" netbootxyz -- "$SAVE_PATH" ;;
     03) "$DOWNLOADER" ubuntu --edition server -- "$SAVE_PATH" ;;
-    04) "$DOWNLOADER" winserver --version 2025 -- "$SAVE_PATH" ;;
+    04) "$DOWNLOADER" winserver --version latest -- "$SAVE_PATH" ;;
     05) "$DOWNLOADER" clonezilla -- "$SAVE_PATH" ;;
     06) "$DOWNLOADER" linuxmint --edition cinnamon -- "$SAVE_PATH" ;;
     07) "$DOWNLOADER" xcpng -- "$SAVE_PATH" ;;

@@ -50,15 +50,15 @@ All images target x86-64/amd64. Product names are case-insensitive.
 | Product argument | Download selection |
 | --- | --- |
 | `win11` | Current Windows 11 English (US); untouched multi-edition or an `ei.cfg` edition selector |
-| `winserver` | Windows Server Evaluation; version 2022 or 2025 |
-| `ubuntu` | Configured release family, newest point ISO; Desktop or Server |
-| `debian` | Configured major release, newest point release; netinst ISO |
-| `fedora` | Configured final release; Workstation Live or Server DVD |
-| `xcpng` | Configured XCP-ng family; exact versions/previews also supported |
-| `proxmox` | Proxmox VE 9.3 by default, with other families, exact builds, and previews available via `--version` |
-| `truenas` | Newest stable Linux-based TrueNAS SCALE/Community Edition ISO in the configured family |
+| `winserver` | Current Windows Server LTSC Evaluation; select a published year with `--version` |
+| `ubuntu` | Newest Ubuntu release within standard support; Desktop or Server |
+| `debian` | Newest stable Debian point release; netinst ISO |
+| `fedora` | Newest final Fedora release; Workstation Live or Server DVD |
+| `xcpng` | Newest stable full XCP-ng installer, including refreshes; exact versions/previews also supported |
+| `proxmox` | Newest stable Proxmox VE amd64 installer; exact builds/previews also supported |
+| `truenas` | Newest stable Linux-based TrueNAS SCALE/Community Edition ISO |
 | `pfsense` | Current Netgate online installer; not an offline pfSense CE ISO |
-| `opnsense` | Configured OPNsense Community family; newest published DVD installer |
+| `opnsense` | Newest published OPNsense Community DVD installer |
 | `hbcdpe` | Current Hiren's BootCD PE |
 | `clonezilla` | Current stable Debian-based Clonezilla Live |
 | `memtest86plus` | Current open-source Memtest86+ standard 64-bit ISO |
@@ -66,17 +66,26 @@ All images target x86-64/amd64. Product names are case-insensitive.
 | `popos` | Current Pop!_OS; generic or NVIDIA image |
 | `arch` | Current dated Arch Linux installation ISO |
 | `gparted` | Current stable GParted Live |
-| `qubes` | Configured Qubes OS family; newest stable point ISO |
+| `qubes` | Newest stable Qubes OS point ISO |
 | `chromeosflex` | Current stable Google ChromeOS Flex recovery disk image, saved as `.img` |
-| `openmediavault` / `omv` | Configured major, newest numerically named amd64 ISO from the project's SourceForge directory |
+| `openmediavault` / `omv` | Newest numerically named stable amd64 ISO from the project's SourceForge directory |
 | `netbootxyz` / `netboot.xyz` | Current rolling netboot.xyz BIOS/UEFI network-boot ISO |
 
 Aliases: `memtest86+` for `memtest86plus`, and `pop` for `popos`.
 
-Default versions and editions are grouped near the top of `download-iso.sh`.
-Changing those settings automatically updates the no-argument help examples.
-Use that help as the source of current defaults; this README does not duplicate
-release numbers that would need updating separately.
+Products with a version selector default to `latest` in `download-iso.sh`. Each
+run discovers the current stable release using its official source. The default
+edition and version settings are grouped near the top of the script and appear
+in the no-argument help. You can pin a version there for repeated use or select
+one for a single run using `--version`. `--version latest` enables automatic
+discovery for a run even if a version has been pinned in the script.
+
+Ubuntu includes current interim releases as well as LTS releases. Use a family
+such as `--version 26.04` for an LTS release. Windows Server discovers Microsoft's
+current LTSC release and downloads Evaluation media. Automatic discovery ignores
+preview installers. Explicit previews are available only for products whose
+version selectors support them. If the selected release cannot be verified, the
+download fails and existing images are preserved.
 
 ## Options and file handling
 
@@ -86,7 +95,7 @@ download-iso.sh PRODUCT [EXISTING_FOLDER] [OPTIONS]
 
 | Option | Behavior |
 | --- | --- |
-| `--version VALUE` | Overrides the configured version for products supporting version selection; see product help for accepted formats |
+| `--version VALUE` | Selects a version or `latest` for products supporting version selection. See product help for accepted formats |
 | `--edition VALUE` | Selects an available edition for Windows 11, Ubuntu, Fedora, Linux Mint, or Pop!_OS |
 | `--keep-existing` | Preserves all history and an existing exact output filename, after downloading and verifying a fresh copy |
 | `--silent`, `-s` | Suppresses routine messages and progress; errors remain on stderr and failures return nonzero |
@@ -103,18 +112,25 @@ logged. Output names include the local run-start date as `YYMMDD`; versioned
 products also include their release or family, such as
 `Qubes_<family>_<YYMMDD>.iso`. GParted uses `gparted_<YYMMDD>.iso`.
 ChromeOS Flex uses `ChromeOSFlex_<YYMMDD>.img`, with no version selector.
-TrueNAS defaults to the newest stable ISO in the configured annual major release.
+TrueNAS defaults to the newest stable ISO across release families.
 Use `truenas --version 27` to select an annual release, `truenas --version 25.10`
 for an older release series, or `truenas --version 27.0.0` for an exact release.
 Stable downloads use `TrueNAS_SCALE_<major.minor>_<YYMMDD>.iso`. Cleanup applies
 only to the selected major.minor series. Explicit previews keep their full
 version in the filename and have separate cleanup.
-OpenMediaVault uses `OpenMediaVault_<major.minor>_<YYMMDD>.iso`; its default major is
-configured near the top of the script, or overridden with `omv --version 8`.
+OPNsense reads the actual DVD ISO filename from the release directory to find
+refreshed installers such as 26.1.6 within the 26.1 family.
+OpenMediaVault uses `OpenMediaVault_<major.minor>_<YYMMDD>.iso`. To restrict
+selection to a major release, use `omv --version 8`.
 Releases are selected numerically; an 8.3.1 download produces
 `OpenMediaVault_8.3_<YYMMDD>.iso`, with the full source version logged. Cleanup
 covers the same major, including legacy major-only names, and preserves other majors.
 netboot.xyz uses `netboot.xyz_<YYMMDD>.iso` and has no version selector.
+Linux Mint discovers stable numeric release directories, including whole-number
+releases such as 27, for Cinnamon, MATE, and Xfce.
+Hiren's BootCD PE resolves the official download page's current ISO link,
+including versioned filenames such as the 2.0.2 ISO, and verifies the advertised
+byte size and SHA-256. It saves the image as `hbcdpe_<YYMMDD>.iso`.
 
 Without `--keep-existing`, a verified download replaces today's exact filename
 and prunes managed history according to that product's cleanup rules. Product

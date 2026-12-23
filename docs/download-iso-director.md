@@ -14,8 +14,9 @@ The director calls the downloader for the current local day of the month. The
 same dates repeat each month. Edit the Bash `case` to change the schedule.
 
 Days 01–28 cover all 21 products and their scheduled variants, including Windows
-11 multi-edition and Pro, Windows Server 2022 and 2025, and the Fedora, Ubuntu,
-Linux Mint, and Pop!_OS editions. Days 29–31 are open.
+11 multi-edition and Pro, and the Fedora, Ubuntu, Linux Mint, and Pop!_OS editions.
+Day 04 downloads the latest stable Windows Server LTSC Evaluation release.
+Day 23 downloads Windows Server 2022 Evaluation. Days 29–31 are open.
 
 ## Nightly cron example
 

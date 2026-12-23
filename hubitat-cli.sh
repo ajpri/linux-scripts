@@ -16,7 +16,7 @@ fail() { printf 'Error: %s\n' "$*" >&2; return 1; }
 usage() {
     cat <<'HELP'
 Usage: hubitat-cli.sh [--env FILE] [--json] [--dry-run] COMMAND [ARGS]
-  menu                              Interactive menu (default)
+  menu                              Choose a device, then an action (default)
   config                            Configure Maker API base URL and token
   config show                       Show settings with token hidden
   config url [BASE_URL]              Change base URL
@@ -374,57 +374,114 @@ dispatch() {
     esac
 }
 
-menu() {
-    local choice device command value name file count i old_url old_token old_timeout
+menu_send() {
+    local id=$1 title=$2 command=$3 value
+    local -a args=(send "$id" "$command")
+    case "$command" in
+        on|off|toggle|refresh) ;;
+        setLevel)
+            read -r -p 'Level (50 or 50,2 for a timed change, blank cancels): ' value || return 1
+            [[ -n "$value" ]] || return 0
+            args+=("$value") ;;
+        *)
+            IFS= read -r -p "$command values (comma-separated, blank for none, /cancel to go back): " value || return 1
+            [[ "$value" != /cancel ]] || return 0
+            [[ -z "$value" ]] || args+=("$value") ;;
+    esac
+    if (( DRY_RUN || JSON_OUTPUT )); then
+        dispatch "${args[@]}"
+    elif dispatch "${args[@]}" > /dev/null; then
+        printf 'Sent %s to %s.\n' "$command" "$title"
+    fi
+    # Only EOF exits the menu. A failed request already printed its diagnostic.
+    return 0
+}
+
+device_menu() {
+    local id=$1 title=$2 choice command value i
+    local -a commands
+    # Keep the displayed numbers stable until the user leaves this device.
+    # plan_write still checks the current command list before sending.
+    if api read "/devices/$id/commands" | jq -r '
+        [ .[] | if type == "string" then . else .command end
+          | strings | select(test("^[A-Za-z_][A-Za-z0-9_]*\\z")) ]
+        | unique | sort_by([({"on":0,"off":1,"toggle":2,"setLevel":3}[.] // 4), ascii_downcase])
+        | .[]' > "$WORK_DIR/menu-commands"; then
+        mapfile -t commands < "$WORK_DIR/menu-commands"
+    else
+        printf 'Could not load actions. Select the device again to retry.\n' >&2
+        commands=()
+    fi
+
+    while true; do
+        printf '\n%s (id:%s)\n' "$title" "$id"
+        for i in "${!commands[@]}"; do
+            command=${commands[i]}
+            case "$command" in
+                setLevel) command='Set level' ;;
+                on|off|toggle|refresh) command=${command^} ;;
+            esac
+            printf '%3d) %s\n' "$((i + 1))" "$command"
+        done
+        printf '  d) Details   e) Events   a) Attribute   c) Command info   r) Rename\n'
+        printf '  0) Back to devices   q) Quit\n'
+        read -r -p 'Action: ' choice || return 1
+        case "$choice" in
+            0|b|back) return 0 ;;
+            q|quit) return 1 ;;
+            d) dispatch device "$id" ;;
+            e) dispatch events "$id" ;;
+            c) dispatch commands "$id" ;;
+            a)
+                read -r -p 'Attribute name (blank cancels): ' value || return 1
+                [[ -z "$value" ]] || dispatch attribute "$id" "$value" ;;
+            r)
+                read -r -p 'New label (blank cancels): ' value || return 1
+                [[ -n "$value" ]] || continue
+                dispatch label "$id" "$value" && return 0 ;;
+            *)
+                if [[ ! "$choice" =~ ^[1-9][0-9]{0,8}$ ]] || (( choice > ${#commands[@]} )); then
+                    printf 'Choose a listed action.\n'
+                    continue
+                fi
+                menu_send "$id" "$title" "${commands[choice-1]}" || return 1 ;;
+        esac
+    done
+}
+
+more_menu() {
+    local choice value name file old_url old_token old_timeout
     local -a args
     while true; do
-        printf '\nHubitat Maker API\n1) List devices\n2) Device details\n3) Device events\n4) Supported commands\n5) Send command\n6) Read attribute\n7) List modes\n8) Set mode\n9) HSM status\n10) HSM action\n11) List variables\n12) Read variable\n13) Set variable\n14) List rooms\n15) Set/clear event callback\n16) Preview answer file\n17) Submit answer file\n18) Configuration\n19) Change device label\n0) Quit\n'
-        read -r -p 'Choice: ' choice || return 0
-        args=()
+        printf '\nHub\n  1) List modes      2) Set mode       3) List rooms\n  4) HSM status      5) HSM action\n'
+        printf 'Variables\n  6) List            7) Read           8) Set\n'
+        printf 'Answer files\n  9) Preview        10) Submit\n'
+        printf 'Settings\n 11) Event callback    12) Configuration\n  0) Back to devices    q) Quit\n'
+        read -r -p 'Choice: ' choice || return 1
         case "$choice" in
-            0|q|quit) return 0 ;;
-            1) args=(devices) ;;
-            2|3|4|5|6|19)
-                read -r -p 'Device label or id:NUMBER: ' device || return 0
-                case "$choice" in
-                    2) args=(device "$device") ;;
-                    3) args=(events "$device") ;;
-                    4) args=(commands "$device") ;;
-                    5)
-                        dispatch commands "$device" || continue
-                        read -r -p 'Command: ' command || return 0
-                        read -r -p 'Number of arguments [0]: ' count || return 0
-                        count=${count:-0}
-                        [[ "$count" =~ ^[0-9]{1,2}$ ]] || { fail 'Enter 0–99'; continue; }
-                        args=(send "$device" "$command")
-                        for ((i=0; i<10#$count; i++)); do
-                            read -r -p "Argument $((i + 1)): " value || return 0
-                            args+=("$value")
-                        done ;;
-                    6) read -r -p 'Attribute name: ' name || return 0; args=(attribute "$device" "$name") ;;
-                    19) read -r -p 'New label: ' value || return 0; args=(label "$device" "$value") ;;
-                esac ;;
-            7) args=(modes) ;;
-            8) dispatch modes || continue; read -r -p 'Mode name or id:NUMBER: ' name || return 0; args=(mode "$name") ;;
-            9) args=(hsm) ;;
-            10) read -r -p 'HSM action (armAway/armHome/armNight/disarm/disarmAll/armAll/CancelAlerts): ' value || return 0; args=(hsm "$value") ;;
-            11) args=(variables) ;;
-            12|13)
-                read -r -p 'Variable name: ' name || return 0
+            0|b|back) return 0 ;;
+            q|quit) return 1 ;;
+            1) args=(modes) ;;
+            2) dispatch modes || continue; read -r -p 'Mode name or id:NUMBER: ' name || return 1; args=(mode "$name") ;;
+            3) args=(rooms) ;;
+            4) args=(hsm) ;;
+            5) read -r -p 'HSM action (armAway/armHome/armNight/disarm/disarmAll/armAll/CancelAlerts): ' value || return 1; args=(hsm "$value") ;;
+            6) args=(variables) ;;
+            7|8)
+                read -r -p 'Variable name: ' name || return 1
                 args=(variable "$name")
-                if [[ "$choice" == 13 ]]; then read -r -p 'Value: ' value || return 0; args+=("$value"); fi ;;
-            14) args=(rooms) ;;
-            15) read -r -p 'Event callback URL (or clear): ' value || return 0; args=(post-url "$value") ;;
-            16|17)
-                read -r -p 'JSON answer file: ' file || return 0
+                if [[ "$choice" == 8 ]]; then read -r -p 'Value: ' value || return 1; args+=("$value"); fi ;;
+            9|10)
+                read -r -p 'JSON answer file: ' file || return 1
                 args=(preview "$file")
-                if [[ "$choice" == 17 ]]; then
+                if [[ "$choice" == 10 ]]; then
                     dispatch preview "$file" || continue
-                    read -r -p 'Send all actions now? [y/N]: ' value || return 0
+                    read -r -p 'Send all actions now? [y/N]: ' value || return 1
                     [[ "$value" == y || "$value" == Y ]] || continue
                     args=(submit "$file")
                 fi ;;
-            18)
+            11) read -r -p 'Event callback URL (or clear): ' value || return 1; args=(post-url "$value") ;;
+            12)
                 configure show
                 old_url=$HUBITAT_BASE_URL; old_token=$HUBITAT_ACCESS_TOKEN; old_timeout=$HUBITAT_TIMEOUT
                 if configure setup; then
@@ -436,7 +493,52 @@ menu() {
             *) printf 'Choose a menu number.\n'; continue ;;
         esac
         # Handle each failure explicitly so a failed request leaves the menu usable.
-        dispatch "${args[@]}" || printf 'Action failed; returning to menu.\n' >&2
+        dispatch "${args[@]}" || printf 'Action failed.\n' >&2
+    done
+}
+
+menu() {
+    local id title choice filter count
+    local -a ids titles
+    while true; do
+        # Keep labels on one line and use only the corresponding ID for requests.
+        if ! api read /devices | jq -r '
+            map({id: (.id | tostring), title: (if (.label // "") != "" then .label else .name // "Unnamed device" end)})
+            | sort_by(.title | ascii_downcase) | .[]
+            | if .id | test("^[0-9]+\\z") then [.id, (.title | gsub("[[:cntrl:]]"; " "))] | join("\t")
+              else error("Invalid device ID") end' > "$WORK_DIR/menu-devices"; then
+            : > "$WORK_DIR/menu-devices"
+            printf 'Could not load devices. Refresh or check configuration under More.\n' >&2
+        elif [[ ! -s "$WORK_DIR/menu-devices" ]]; then
+            printf 'No devices authorized in Maker API.\n'
+        fi
+        filter=''
+        while true; do
+            printf '\nHubitat devices\n'
+            count=0
+            while IFS=$'\t' read -r id title; do
+                [[ "${title,,}" == *"${filter,,}"* || "$filter" == "id:$id" ]] || continue
+                count=$((count + 1))
+                ids[count]=$id
+                titles[count]=$title
+                printf '%3d) %s (id:%s)\n' "$count" "$title" "$id"
+            done < "$WORK_DIR/menu-devices"
+            [[ -z "$filter" ]] || printf 'Search "%s" (%d found). Press Enter to clear.\n' "$filter" "$count"
+            printf '  m) More   r) Refresh   0) Quit\n'
+            read -r -p 'Device number or search: ' choice || return 0
+            case "$choice" in
+                0|q|quit) return 0 ;;
+                r) break ;;
+                m) more_menu || return 0; break ;;
+                *[!0-9]*|'') filter=$choice ;;
+                *)
+                    if [[ "$choice" =~ ^[1-9][0-9]{0,8}$ ]] && (( choice <= count )); then
+                        device_menu "${ids[choice]}" "${titles[choice]}" || return 0
+                        break
+                    fi
+                    printf 'Choose a listed device number.\n' ;;
+            esac
+        done
     done
 }
 
